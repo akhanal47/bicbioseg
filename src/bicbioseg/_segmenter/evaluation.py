@@ -145,22 +145,20 @@ def find_best_threshold(
     if not thresholds:
         raise ValueError("Provide at least one threshold.")
     image_paths = self._load_inference_images(images)
-    mask_pairs = self._match_prediction_mask_pairs(image_paths, masks)
-    mask_by_stem = {Path(mask).stem.replace("_mask", ""): mask for _, mask in mask_pairs}
+    from ..imageops.preprocess import _match_image_mask_pairs
+
+    mask_pairs = _match_image_mask_pairs(image_paths, masks)
     rows = []
 
     self.model.eval()
     with torch.no_grad():
         probabilities = []
         ground_truths = []
-        for image_path in progress_iter(image_paths, desc="Threshold tuning"):
-            stem = Path(image_path).stem.replace("_mask", "")
-            if stem not in mask_by_stem:
-                continue
+        for image_path, mask_path in progress_iter(mask_pairs, desc="Threshold tuning"):
             _, _, probability, _ = self._predict_single_image(image_path, return_raw=True)
-            mask = cv2.imread(str(mask_by_stem[stem]), cv2.IMREAD_UNCHANGED)
+            mask = cv2.imread(str(mask_path), cv2.IMREAD_UNCHANGED)
             if mask is None:
-                continue
+                raise InferenceError(f"Could not read mask: {mask_path}")
             if probability.shape != mask.shape:
                 probability = cv2.resize(probability, (mask.shape[1], mask.shape[0]), interpolation=cv2.INTER_CUBIC)
             probabilities.append(probability)
@@ -312,12 +310,15 @@ def find_worst_predictions(
         for rank, row in enumerate(worst, start=1):
             case_dir = output_dir / f"rank_{rank}_{Path(row['prediction']).stem}"
             case_dir.mkdir(parents=True, exist_ok=True)
-            if row["prediction"] in pred_by_name:
-                shutil.copy2(pred_by_name[row["prediction"]], case_dir / row["prediction"])
-            if row["mask"] in mask_by_name:
-                shutil.copy2(mask_by_name[row["mask"]], case_dir / row["mask"])
-            stem = Path(row["prediction"]).stem.replace("_mask", "")
-            if stem in image_by_stem:
-                shutil.copy2(image_by_stem[stem], case_dir / image_by_stem[stem].name)
+            sources = {
+                "predictions": pred_by_name.get(row["prediction"]),
+                "masks": mask_by_name.get(row["mask"]),
+                "images": image_by_stem.get(Path(row["mask"]).stem),
+            }
+            for kind, source in sources.items():
+                if source is not None:
+                    directory = case_dir / kind
+                    directory.mkdir(exist_ok=True)
+                    shutil.copy2(source, directory / source.name)
 
     return worst

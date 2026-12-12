@@ -76,7 +76,8 @@ class ConvertImage:
         if save_image:
             save_dir = Path(save_image_location or f"{input_path.stem}_frames")
             save_dir.mkdir(parents=True, exist_ok=True)
-            frames = converted_image if isinstance(converted_image, list) else [converted_image]
+            is_stack = isinstance(converted_image, np.ndarray) and converted_image.ndim == 4
+            frames = converted_image if isinstance(converted_image, list) or is_stack else [converted_image]
             for idx, frame in enumerate(frames):
                 frame_img = Image.fromarray(frame) if isinstance(frame, np.ndarray) else frame
                 frame_img.save(save_dir / f"{input_path.stem}_frame_{idx:04d}.png")

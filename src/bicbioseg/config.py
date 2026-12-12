@@ -124,9 +124,6 @@ class SegmenterConfig(SerializableConfig):
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]):
-        payload = dict(payload)
-        if payload.get("image_size") is not None:
-            payload["image_size"] = tuple(payload["image_size"])
         return cls(**payload)
 
 
@@ -171,9 +168,6 @@ class ExperimentConfig(SerializableConfig):
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]):
-        payload = dict(payload)
-        if payload.get("image_size") is not None:
-            payload["image_size"] = tuple(payload["image_size"])
         return cls(**payload)
 
 

@@ -70,9 +70,13 @@ class BiosegDataset(TorchDataset):
         mask = cv2.resize(mask, (width, height), interpolation=cv2.INTER_NEAREST)
         if self.transform:
             image, mask = self.transform(image, mask)
+        if mask.ndim != 2 or image.shape[:2] != mask.shape:
+            raise ValueError("Transforms must return an image and a matching 2D mask.")
         valid = mask != self.ignore_index if self.ignore_index is not None else np.ones(mask.shape, dtype=bool)
         if not np.isfinite(mask).all() or (mask[valid] < 0).any() or not np.equal(mask, np.floor(mask)).all():
             raise ValueError("Masks must contain nonnegative integer class IDs.")
+        if mask.shape != (height, width):
+            mask = cv2.resize(mask, (width, height), interpolation=cv2.INTER_NEAREST)
         return image_tensor(image, self.image_size, self.in_channels), torch.from_numpy(np.ascontiguousarray(mask, dtype=np.int64))
 
 
