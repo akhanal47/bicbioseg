@@ -62,8 +62,8 @@ class CBAM(nn.Module):
 class Up(UNetUp):
     """The U-Net decoder with CBAM between concatenation and convolution."""
 
-    def __init__(self, in_channels, out_channels, bilinear=True):
-        super().__init__(in_channels, out_channels, bilinear)
+    def __init__(self, in_channels, out_channels, bilinear=True, **block_kwargs):
+        super().__init__(in_channels, out_channels, bilinear, **block_kwargs)
         self.cbam = CBAM(in_channels)
 
     def _refine_features(self, x):
@@ -81,7 +81,9 @@ class CAttentionUNet(UNet):
     UP_BLOCK = Up
 
     def __init__(self, n_channels=3, n_classes=1, num_decoder_blocks=4,
-                 base_channels=16, bilinear=False, image_size=None):
+                 base_channels=16, bilinear=False, image_size=None,
+                 normalization="batch", activation="relu", dropout=0.0,
+                 residual=False, norm_groups=8, deep_supervision=False):
         for name, value in (("n_channels", n_channels), ("n_classes", n_classes),
                             ("num_decoder_blocks", num_decoder_blocks),
                             ("base_channels", base_channels)):
@@ -90,6 +92,8 @@ class CAttentionUNet(UNet):
             n_channels=n_channels, n_classes=n_classes,
             num_decoder_blocks=num_decoder_blocks, base_channels=base_channels,
             bilinear=bilinear, image_size=image_size,
+            normalization=normalization, activation=activation, dropout=dropout,
+            residual=residual, norm_groups=norm_groups, deep_supervision=deep_supervision,
         )
 
     @staticmethod

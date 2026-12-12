@@ -78,6 +78,7 @@ class TrainingConfig(SerializableConfig):
     foreground_probability: float = 0.0
     checkpoint_interval: Optional[int] = None
     dataset_id: Optional[str] = None
+    optimizer_kwargs: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self):
         if self.crop_size is not None:

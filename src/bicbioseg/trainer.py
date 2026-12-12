@@ -393,8 +393,8 @@ class Segmenter:
 
         return info
 
-    def _make_optimizer(self, optimizer: Union[str, torch.optim.Optimizer], lr: float):
-        return _training._make_optimizer(self, optimizer=optimizer, lr=lr)
+    def _make_optimizer(self, optimizer: Union[str, torch.optim.Optimizer], lr: float, optimizer_kwargs=None):
+        return _training._make_optimizer(self, optimizer=optimizer, lr=lr, optimizer_kwargs=optimizer_kwargs)
 
     @staticmethod
     def _monitor_mode(monitor: str, mode: str = "auto") -> str:
@@ -470,6 +470,7 @@ class Segmenter:
         foreground_probability: Optional[float] = None,
         checkpoint_interval: Optional[int] = None,
         dataset_id: Optional[str] = None,
+        optimizer_kwargs: Optional[dict] = None,
     ) -> Dict[str, List[float]]:
         return _training.train(
             self, data=data, train_data=train_data, val_data=val_data, epochs=epochs,
@@ -482,7 +483,7 @@ class Segmenter:
             scheduler=scheduler, scheduler_kwargs=scheduler_kwargs,
             aux_loss_weights=aux_loss_weights, crop_size=crop_size,
             foreground_probability=foreground_probability, checkpoint_interval=checkpoint_interval,
-            dataset_id=dataset_id,
+            dataset_id=dataset_id, optimizer_kwargs=optimizer_kwargs,
         )
 
     def _load_checkpoint_for_resume(self, path, optimizer=None, checkpoint=None):

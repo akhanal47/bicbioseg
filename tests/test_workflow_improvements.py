@@ -60,6 +60,7 @@ def dataset(root, count=3):
 
 
 SMALL = {
+    "unetplusplus": {"widths": [4, 8, 16]},
     "isnet": {},
     "unet": {"base_channels": 2, "num_decoder_blocks": 2},
     "cattention_unet": {"base_channels": 2, "num_decoder_blocks": 2},
