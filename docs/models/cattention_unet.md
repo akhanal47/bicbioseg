@@ -43,6 +43,12 @@ Pass these options through `model_kwargs`. Set `in_channels`, `num_classes`, and
 | `num_decoder_blocks` | `4` | Number of encoder and decoder stages. Use an integer from 1 to 8. |
 | `base_channels` | `16` | Width of the first stage. Use a positive integer. |
 | `bilinear` | `False` | Use transposed convolutions. Set `True` for bilinear upsampling. |
+| `normalization` | `"batch"` | `batch`, `instance` (affine), `group`, or `none`. |
+| `norm_groups` | `8` | Positive GroupNorm group target; actual groups are gcd(target, channels). |
+| `activation` | `"relu"` | `relu`, `gelu`, or `silu`. |
+| `dropout` | `0.0` | Spatial dropout after each double-convolution block, in [0, 1). |
+| `residual` | `False` | Add identity or learned 1x1 projection around each block, after dropout. |
+| `deep_supervision` | `False` | Train intermediate decoder heads; evaluation returns the final head only. |
 
 
 ## Inputs and behavior
@@ -53,7 +59,7 @@ Each decoder has one convolutional block attention module (CBAM). Its channel re
 
 Use `model.model.get_architecture_info()` to inspect the model. Use `model.model.calculate_max_decoder_blocks(image_size)` to check the depth limit.
 
-The model starts from random weights. It has no pretrained option or auxiliary output.
+The model starts from random weights. It has no pretrained option. Deep supervision adds `num_decoder_blocks - 1` auxiliary heads, ordered coarse to fine; `Segmenter` resizes these logits before loss calculation.
 
 ## Compare attention with U-Net
 
@@ -71,3 +77,5 @@ Inputs use `(batch, channels, height, width)`. Outputs contain raw class scores,
 
 
 Continue with [training](../training.md), [shared configuration](../configuration/segmenter.md), or the [source](../../src/bicbioseg/models/cattention_unet.py).
+
+For controlled ablations, see the [research configuration example](unetplusplus.md#research-example). InstanceNorm needs more than one spatial value per channel during training and evaluation; GroupNorm also requires more than one value per group. Choose sufficiently large crops.

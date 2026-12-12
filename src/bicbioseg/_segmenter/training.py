@@ -15,19 +15,24 @@ from ..utils.progress import progress_iter
 from ..utils.training import autocast_context, make_scheduler, validate_training_options
 
 
-def _make_optimizer(self, optimizer: Union[str, torch.optim.Optimizer], lr: float):
+def _make_optimizer(self, optimizer: Union[str, torch.optim.Optimizer], lr: float, optimizer_kwargs=None):
+    kwargs = dict(optimizer_kwargs or {})
     if isinstance(optimizer, torch.optim.Optimizer):
+        if kwargs:
+            raise ModelError("optimizer_kwargs cannot be used with an optimizer instance.")
         return optimizer
-
+    if "lr" in kwargs or "params" in kwargs:
+        raise ModelError("Set lr through train(lr=...); params cannot be set in optimizer_kwargs.")
+    classes = {"adam": torch.optim.Adam, "adamw": torch.optim.AdamW, "sgd": torch.optim.SGD}
     name = optimizer.lower()
-    if name == "adam":
-        return torch.optim.Adam(self.model.parameters(), lr=lr)
-    if name == "adamw":
-        return torch.optim.AdamW(self.model.parameters(), lr=lr)
+    if name not in classes:
+        raise ModelError("optimizer must be 'adam', 'adamw', 'sgd', or a torch optimizer.")
     if name == "sgd":
-        return torch.optim.SGD(self.model.parameters(), lr=lr, momentum=0.9)
-
-    raise ModelError("optimizer must be 'adam', 'adamw', 'sgd', or a torch optimizer.")
+        kwargs.setdefault("momentum", 0.9)
+    try:
+        return classes[name](self.model.parameters(), lr=lr, **kwargs)
+    except (TypeError, ValueError) as exc:
+        raise ModelError(f"Invalid {name} optimizer_kwargs: {exc}") from exc
 
 
 def _monitor_mode(monitor: str, mode: str = "auto") -> str:
@@ -212,12 +217,14 @@ def train(
     foreground_probability: Optional[float] = None,
     checkpoint_interval: Optional[int] = None,
     dataset_id: Optional[str] = None,
+    optimizer_kwargs: Optional[dict] = None,
 ) -> Dict[str, List[float]]:
     if config is not None:
         epochs = config.epochs
         batch_size = config.batch_size
         lr = config.lr
         optimizer = config.optimizer
+        optimizer_kwargs = config.optimizer_kwargs
         num_workers = config.num_workers
         save_to = config.save_to if config.save_to is not None else save_to
         experiment_dir = config.experiment_dir if config.experiment_dir is not None else experiment_dir
@@ -248,16 +255,25 @@ def train(
         for key, current in (("normalization", self.normalization), ("ignore_index", self.ignore_index)):
             if checkpoint.get(key, {"mode": "standard"} if key == "normalization" else None) != current:
                 raise ValueError(f"Resume {key} differs from the checkpoint; load the checkpoint with Segmenter.load first.")
-    options = dict(precision=precision, accumulation_steps=accumulation_steps,
+    options = dict(optimizer_kwargs=optimizer_kwargs, precision=precision, accumulation_steps=accumulation_steps,
                    max_grad_norm=max_grad_norm, scheduler=scheduler,
                    scheduler_kwargs=scheduler_kwargs, aux_loss_weights=aux_loss_weights,
                    crop_size=crop_size, foreground_probability=foreground_probability)
-    defaults = dict(precision="fp32", accumulation_steps=1, max_grad_norm=None,
+    defaults = dict(optimizer_kwargs={}, precision="fp32", accumulation_steps=1, max_grad_norm=None,
                     scheduler=None, scheduler_kwargs={}, aux_loss_weights=None,
                     crop_size=None, foreground_probability=0.0)
     for key in options:
         if options[key] is None:
             options[key] = saved_options.get(key, defaults[key])
+    def canonical_optimizer_kwargs(value):
+        result = dict(value or {})
+        if "betas" in result:
+            result["betas"] = tuple(result["betas"])
+        return result
+
+    options["optimizer_kwargs"] = canonical_optimizer_kwargs(options["optimizer_kwargs"])
+    if saved_options and options["optimizer_kwargs"] != canonical_optimizer_kwargs(saved_options.get("optimizer_kwargs", {})):
+        raise ValueError("Resume must use the saved optimizer_kwargs.")
     if options["scheduler"] == "cosine":
         options["scheduler_kwargs"] = dict(options["scheduler_kwargs"])
         options["scheduler_kwargs"].setdefault("T_max", epochs)
@@ -299,7 +315,7 @@ def train(
     available_monitors = {f"{prefix}_{metric}" for prefix in (["train", "val"] if val_loader is not None else ["train"]) for metric in ["loss", *self.metrics]}
     if monitor not in available_monitors:
         raise ValueError(f"Monitor '{monitor}' is unavailable. Choose from {sorted(available_monitors)}.")
-    optimizer_obj = self._make_optimizer(optimizer, lr)
+    optimizer_obj = self._make_optimizer(optimizer, lr, options["optimizer_kwargs"])
     self._scheduler = make_scheduler(optimizer_obj, options["scheduler"], options["scheduler_kwargs"],
                                      epochs, self._monitor_mode(monitor, monitor_mode))
     self._scaler = torch.amp.GradScaler("cuda") if options["precision"] == "fp16" else None

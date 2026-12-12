@@ -2,7 +2,7 @@
 
 [Main guide](../../README.md) · [Documentation](../README.md)
 
-All 16 architectures use the same training, evaluation, and prediction API.
+All 17 architectures use the same training, evaluation, and prediction API.
 An encoder extracts image features. A decoder converts those features into a mask.
 A skip connection passes spatial detail from the encoder to the decoder.
 
@@ -11,6 +11,7 @@ Put architecture-specific options in `model_kwargs`.
 
 | Model | Encoder choices | Decoder | Optional installation |
 | --- | --- | --- | --- |
+| [`unetplusplus`](unetplusplus.md) | Configurable CNN | Nested dense skips and optional deep supervision | None |
 | [`unet`](unet.md) | Configurable CNN | Convolutions and skips | None |
 | [`isnet`](isnet.md) | Six residual U-block stages | Five residual U-block stages with skips and six side heads | None |
 | [`cattention_unet`](cattention_unet.md) | Configurable CNN | Convolutions, skips, and CBAM | None |
@@ -82,6 +83,7 @@ Full Swin-Unet, PVTFormer, ResUNet++, and UNeXt support `deep_supervision=True`.
 These models add two auxiliary heads during training. Inference uses only the main prediction.
 MedNeXt in 2D also supports deep supervision, with four auxiliary heads during training.
 IS-Net supports five auxiliary heads. Its separate ground-truth feature supervision is not included.
+U-Net and CAttention U-Net support `num_decoder_blocks - 1` auxiliary heads; UNet++ supports `len(widths) - 2`.
 See [auxiliary loss weights](../configuration/training.md).
 
 Use [`Segmenter.save()` and `Segmenter.load()`](../training.md) to retain the model configuration.

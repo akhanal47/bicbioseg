@@ -77,3 +77,5 @@ Pass `transforms=[...]` for a custom list, or wrap an existing composition with 
 Check the selected external transforms against the dtype and mask-label contract.
 
 The existing loader transform hook remains available for custom workflows. File generation does not require it.
+If a loader transform changes the image size, the loader resizes both outputs to `image_size`.
+It uses nearest-neighbor sampling for the mask to preserve class IDs.

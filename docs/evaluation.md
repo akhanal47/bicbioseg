@@ -66,8 +66,11 @@ Instance `evaluate` uses the model's ignored label automatically.
 `find_worst_predictions` accepts the same class and ignored-label settings.
 Its defaults are `metric="dice"`, `top_k=10`, `save_to=None`, and `images=None`.
 Provide source images to save visual examples.
+Each case folder contains separate `images`, `masks`, and `predictions` folders.
+These folders preserve files that have the same name.
 
 `find_best_threshold` is binary-only. Supply `thresholds` to replace its 17 cutoffs from 0.1 to 0.9.
+Match each source image to its mask with the same filename stem.
 Pass the selected threshold explicitly to subsequent inference or evaluation calls.
 
 ## Empty masks, ignored pixels, and aggregation

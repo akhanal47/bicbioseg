@@ -15,7 +15,16 @@ BOOL = lambda default, description: option(default, "boolean", description)
 SEQ = lambda default, length, description: option(default, "sequence", description, length=length, minimum=1)
 CHOICE = lambda default, choices, description: option(default, "choice", description, choices=list(choices))
 DROP = option(0.1, "number", "Dropout probability.", minimum=0, exclusive_maximum=1)
+BLOCK = dict(
+    normalization=CHOICE("batch", ("batch", "instance", "group", "none"), "Feature normalization."),
+    activation=CHOICE("relu", ("relu", "gelu", "silu"), "Block activation."),
+    dropout={**DROP, "default": 0.0},
+    residual=BOOL(False, "Add a projected residual around each convolution block."),
+    norm_groups=POS(8, "GroupNorm groups use gcd(norm_groups, channels)."),
+    deep_supervision=BOOL(False, "Return auxiliary logits during training."),
+)
 CNN = dict(
+    **BLOCK,
     base_channels=POS(16, "First encoder width."),
     num_decoder_blocks=option(4, "integer", "Encoder and decoder depth.", minimum=1, maximum=8),
     bilinear=BOOL(False, "Use bilinear upsampling instead of transposed convolutions."),
@@ -30,6 +39,7 @@ PVT = CHOICE("b0", tuple(f"b{i}" for i in range(6)), "PVTv2 encoder size.")
 DEEP = BOOL(False, "Use two auxiliary prediction heads during training.")
 MODEL_OPTIONS = {
     "unet": CNN,
+    "unetplusplus": dict(**BLOCK, widths=SEQ((16, 32, 64, 128, 256), None, "Encoder widths; 2 to 6 stages.")),
     "isnet": dict(
         deep_supervision=BOOL(False, "Use five auxiliary side predictions during training; no ground-truth feature supervision."),
         normalize_input=BOOL(False, "Subtract 0.5 from [0, 1] inputs; enable for upstream pretrained DIS weights."),
@@ -217,6 +227,11 @@ def normalize_model_options(
         3,
     ):
         raise ModelError(f"{name} supports only 1 or 3 input channels.")
+    if name == "unetplusplus":
+        if not 2 <= len(effective["widths"]) <= 6:
+            raise ModelError("UNet++ widths must contain 2 to 6 stages.")
+        if min(size) < 2 ** (len(effective["widths"]) - 1):
+            raise ModelError("image_size is too small for UNet++ widths.")
     if name == "mednext_2d" and effective["kernel_size"] % 2 == 0:
         raise ModelError("MedNeXt kernel_size must be odd.")
     if name == "segformer":

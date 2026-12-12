@@ -28,6 +28,7 @@ config = TrainingConfig(
 | `batch_size` | `4` | Number of images per loader batch. |
 | `lr` | `0.0001` | Optimizer learning rate. |
 | `optimizer` | `'adam'` | Choose `adam`, `adamw`, or `sgd`. SGD uses momentum 0.9. |
+| `optimizer_kwargs` | `{}` | PyTorch optimizer options such as `weight_decay`, `betas`, `eps`, `momentum`, or `nesterov`. Set learning rate with `lr`. Not accepted with an optimizer instance. Saved in checkpoints; resume requires matching options. |
 | `num_workers` | `2` | Loader worker count. Use 0 for a simple notebook or troubleshooting setup. |
 | `save_to` | `None` | Optional path for the final checkpoint. |
 | `experiment_dir` | `None` | Parent directory for run artifacts. `None` disables the run directory. |
@@ -46,7 +47,7 @@ config = TrainingConfig(
 | `max_grad_norm` | `None` | Optional positive finite gradient clipping norm. |
 | `scheduler` | `None` | Choose `None`, `step`, `cosine`, or `plateau`. |
 | `scheduler_kwargs` | `{}` | Keyword arguments for the selected PyTorch scheduler. See examples below. |
-| `aux_loss_weights` | `None` | Weights for auxiliary heads. Use two finite nonnegative values for the supported full models. |
+| `aux_loss_weights` | `None` | Weights for auxiliary heads. Use one finite nonnegative value per auxiliary head (architecture-dependent); default is 0.4 per head. |
 | `crop_size` | `None` | Optional training crop as `(height, width)`. Must fit each source image. The loader then resizes it to `image_size`. |
 | `foreground_probability` | `0.0` | Probability from 0 to 1 of centering a crop on a foreground pixel. Requires `crop_size` when positive. |
 | `checkpoint_interval` | `None` | Positive epoch interval for atomic `last_model.pt` saves. Requires `experiment_dir`. |

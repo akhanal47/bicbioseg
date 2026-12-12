@@ -15,6 +15,7 @@ class ModelSpec:
 
 
 MODEL_SPECS = {
+    "unetplusplus": ModelSpec("unetplusplus", "UNetPlusPlus", "in_channels", "n_classes", aliases=("unet++", "unetpp")),
     "unet": ModelSpec("unet", "UNet", "n_channels", "n_classes", "image_size", ("u-net",)),
     "isnet": ModelSpec("isnet", "ISNetDIS", "in_channels", "n_classes", aliases=("is-net", "isnet_dis")),
     "cattention_unet": ModelSpec(
@@ -42,6 +43,7 @@ def model_metadata(name):
     from .options import model_options
 
     descriptions = {
+        "unetplusplus": "Nested dense U-Net with configurable convolution blocks and optional deep supervision.",
         "unet": "Configurable convolutional U-Net with skip connections.",
         "isnet": "IS-Net DIS with nested residual U-blocks and six side predictions; optional output deep supervision.",
         "cattention_unet": "Configurable CAttention U-Net with CBAM after skip concatenation in each decoder stage.",
@@ -72,6 +74,7 @@ def model_metadata(name):
         "efficientvit_seg": ("b0", "b1", "b2", "b3"),
     }
     constraints = {
+        "unetplusplus": "Spatial dimensions >= 2**(len(widths)-1); batch/instance normalization requires sufficient values per channel.",
         "unet": "Spatial dimensions must accommodate 2**num_decoder_blocks downsampling.",
         "isnet": "Positive channel count and spatial dimensions; training BatchNorm requires batch * ceil(H/64) * ceil(W/64) > 1.",
         "cattention_unet": "Spatial dimensions >=2**num_decoder_blocks; training BatchNorm needs multiple values per channel.",
@@ -94,7 +97,7 @@ def model_metadata(name):
             if name == "transunet"
             else ("variant" if transformer or name in {"unext_full", "mednext_2d"} else None)
         ),
-        "dependencies": ["torch", "timm>=1.0.25,<2"] if transformer else (["torch"] if name in {"mednext_2d", "isnet"} else ["torch", "torchvision", "einops"]),
+        "dependencies": ["torch", "timm>=1.0.25,<2"] if transformer else (["torch"] if name in {"unet", "cattention_unet", "unetplusplus", "mednext_2d", "isnet"} else ["torch", "torchvision", "einops"]),
         "install_extra": "bicbioseg[transformers]" if transformer else None,
         "supported_devices": ["cpu", "cuda", "mps"],
         "device_notes": "Requires an available PyTorch backend; run validate_setup on the target device.",
@@ -106,7 +109,7 @@ def model_metadata(name):
             else constraints[name]
         ),
         "deep_supervision": name
-        in {"swin_unet_full", "pvtformer_full", "resunetplusplus_full", "unext_full", "mednext_2d", "isnet"},
+        in {"unet", "cattention_unet", "unetplusplus", "swin_unet_full", "pvtformer_full", "resunetplusplus_full", "unext_full", "mednext_2d", "isnet"},
         "pretrained": (
             "Manual upstream ISNetDIS state dict via load_weights; requires RGB binary configuration and normalize_input=True. No automatic download."
             if name == "isnet" else

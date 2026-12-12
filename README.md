@@ -102,10 +102,11 @@ See the [component diagram and user guide](docs/README.md).
 
 ## Choose a model
 
-The library provides 16 architectures. Each link lists its variants, defaults, input requirements, and configuration example.
+The library provides 17 architectures. Each link lists its variants, defaults, input requirements, and configuration example.
 
 | Model | Main choices |
 | --- | --- |
+| [UNet++](docs/models/unetplusplus.md) | Nested dense skips, custom widths, normalization, residual blocks, and deep supervision |
 | [U-Net](docs/models/unet.md) | Width, depth, and upsampling method |
 | [IS-Net](docs/models/isnet.md) | Full DIS segmentation network, with optional five-head deep supervision and upstream weight loading |
 | [CAttention U-Net](docs/models/cattention_unet.md) | U-Net with decoder channel and spatial attention |

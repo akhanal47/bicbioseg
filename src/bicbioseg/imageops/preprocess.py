@@ -160,7 +160,10 @@ def _split_groups(
 
     group_items = list(grouped.items())
     if len(group_items) < 2:
-        return {"train": pairs, "validate": [], "test": []}
+        result = {"train": [], "validate": [], "test": []}
+        selected = max(zip((train_ratio, val_ratio, test_ratio), result), key=lambda item: item[0])[1]
+        result[selected] = pairs
+        return result
 
     groups = [key for key, _ in group_items]
     rng = np.random.default_rng(random_seed)
@@ -179,6 +182,8 @@ def _split_groups(
         val_count = max(1, val_count)
     if val_count >= remaining_after_test and train_ratio > 0:
         val_count = max(0, remaining_after_test - 1)
+    if train_ratio == 0:
+        val_count = remaining_after_test
 
     test_groups = groups[:test_count]
     val_groups = groups[test_count : test_count + val_count]

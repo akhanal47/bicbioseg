@@ -78,6 +78,7 @@ class TrainingConfig(SerializableConfig):
     foreground_probability: float = 0.0
     checkpoint_interval: Optional[int] = None
     dataset_id: Optional[str] = None
+    optimizer_kwargs: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self):
         if self.crop_size is not None:
@@ -124,9 +125,6 @@ class SegmenterConfig(SerializableConfig):
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]):
-        payload = dict(payload)
-        if payload.get("image_size") is not None:
-            payload["image_size"] = tuple(payload["image_size"])
         return cls(**payload)
 
 
@@ -171,9 +169,6 @@ class ExperimentConfig(SerializableConfig):
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]):
-        payload = dict(payload)
-        if payload.get("image_size") is not None:
-            payload["image_size"] = tuple(payload["image_size"])
         return cls(**payload)
 
 
