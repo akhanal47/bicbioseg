@@ -32,12 +32,15 @@ class _DINOv3Decoder(nn.Module):
 
 
 class DINOv3Segmenter(_EncoderSegmentation):
-    '''Small/base DINOv3 encoder with four-depth fusion and trainable upsampling.'''
+    '''Small/base DINOv3 encoder with configurable depth fusion and trainable upsampling.'''
 
     def __init__(self, in_channels=3, n_classes=1, variant="small", pretrained=False,
                  decoder_channels=(128, 64, 32, 16), dropout=0.1,
-                 freeze_encoder=False, normalize_input=True):
+                 freeze_encoder=False, normalize_input=True, feature_indices=(2, 5, 8, 11),
+                 drop_path_rate=0.0):
         super().__init__()
+        from .options import normalize_model_options
+        normalize_model_options("dinov3_seg", dict(feature_indices=feature_indices, drop_path_rate=drop_path_rate))
         self._configure(in_channels, n_classes, pretrained, freeze_encoder, normalize_input, dropout)
         if variant not in ("small", "base"):
             raise ValueError("DINOv3 variant must be 'small' or 'base'.")
@@ -48,7 +51,7 @@ class DINOv3Segmenter(_EncoderSegmentation):
             positive_int("decoder channel", width)
         self.encoder = _timm().create_model(
             f"vit_{variant}_patch16_dinov3.lvd1689m", pretrained=pretrained,
-            features_only=True, out_indices=(2, 5, 8, 11), dynamic_img_size=True,
+            features_only=True, out_indices=tuple(feature_indices), dynamic_img_size=True, drop_path_rate=drop_path_rate,
         )
         self.decoder = _DINOv3Decoder(
             self.encoder.feature_info.channels(), decoder_channels, n_classes, dropout

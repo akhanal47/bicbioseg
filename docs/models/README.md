@@ -91,3 +91,19 @@ Restoring an optional transformer model still requires `timm`, but does not down
 
 `model_options` returns a copy of each option schema with its default, type, description, and constraints.
 Detailed model discovery includes the same schema under `options`. Unknown options fail before model construction or weight downloads.
+
+### Direct architecture keywords
+
+Use `Segmenter("segformer", decoder_dim=128, attention_dropout=0.1)` or
+`SegmentationExperiment(images, masks, model="mednext_2d", expansion_ratios=(3,) * 9)`.
+All options listed by `Segmenter.model_options(name)` are validated. Existing
+`model_kwargs` dictionaries remain supported, but duplicate keys across the two forms
+raise an error. Dataclasses and saved configurations retain the `model_kwargs` field.
+Shared constructor parameters take precedence as API names; architecture options that
+share a name (such as U-Net `normalization`) still use the dictionary form.
+
+New research controls include independent SegFormer dropout rates, IS-Net width,
+MedNeXt stage expansion ratios, UNeXt shifts and MLP expansion, DINOv3 feature
+selection, EfficientViT head expansion, and DeiT/DINOv3/PVTFormer stochastic depth.
+Defaults preserve existing architectures. Changing widths, expansion, or selected
+features can change parameter shapes and require a newly trained decoder or model.

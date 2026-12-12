@@ -5,6 +5,7 @@ from typing import Optional, Sequence, Tuple, Union
 from .config import DatasetSplitConfig, ExperimentConfig, TrainingConfig
 from .imageops.preprocess import ImageOps, create_dataset_split
 from .trainer import Segmenter
+from .models.options import merge_model_options
 
 
 class SegmentationExperiment:
@@ -30,6 +31,7 @@ class SegmentationExperiment:
         metric_aggregation: str = "per_image",
         empty_policy: str = "exclude",
         class_map: Optional[dict] = None,
+        **kwargs,
     ):
         if config is not None:
             images = config.images
@@ -48,6 +50,7 @@ class SegmentationExperiment:
             include_background, metric_aggregation = config.include_background, config.metric_aggregation
             empty_policy, class_map = config.empty_policy, config.class_map
 
+        model_kwargs = merge_model_options(model_kwargs, kwargs)
         self.images = images
         self.masks = masks
         self.experiment_config = ExperimentConfig(

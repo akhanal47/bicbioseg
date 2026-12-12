@@ -19,14 +19,15 @@ class ChannelNorm(nn.Module):
 
 
 class ShiftedMLP(nn.Module):
-    def __init__(self, width, shift_size=5, dropout=0.0):
+    def __init__(self, width, shift_size=5, dropout=0.0, mlp_ratio=1):
         super().__init__()
         self.shift_size = shift_size
         self.norm = ChannelNorm(width)
         # 1x1 projections are equivalent to token-wise linear layers.
-        self.first = nn.Conv2d(width, width, 1)
-        self.spatial = nn.Conv2d(width, width, 3, padding=1, groups=width)
-        self.last = nn.Conv2d(width, width, 1)
+        hidden = width * mlp_ratio
+        self.first = nn.Conv2d(width, hidden, 1)
+        self.spatial = nn.Conv2d(hidden, hidden, 3, padding=1, groups=hidden)
+        self.last = nn.Conv2d(hidden, width, 1)
         self.drop = nn.Dropout(dropout)
 
     def shift(self, x, axis):
@@ -45,8 +46,10 @@ class ShiftedMLP(nn.Module):
 
 class UNeXtFull(nn.Module):
     def __init__(self, in_channels=3, n_classes=1, variant="base", widths=None,
-                 dropout=0.0, deep_supervision=False):
+                 dropout=0.0, deep_supervision=False, shift_size=5, mlp_ratio=1):
         super().__init__()
+        from .options import normalize_model_options
+        normalize_model_options("unext_full", dict(shift_size=shift_size, mlp_ratio=mlp_ratio))
         if variant not in {"base", "small"}:
             raise ValueError("UNeXt variant must be 'base' or 'small'.")
         widths = tuple(widths or ((16, 32, 128, 160, 256) if variant == "base" else (8, 16, 32, 64, 128)))
@@ -63,11 +66,11 @@ class UNeXtFull(nn.Module):
         for a, b in zip((in_channels, *widths[:2]), widths[:3]):
             self.encoder.append(nn.Sequential(nn.Conv2d(a, b, 3, padding=1), nn.BatchNorm2d(b), nn.MaxPool2d(2), nn.ReLU()))
         self.token_encoder = nn.ModuleList([
-            nn.Sequential(nn.Conv2d(a, b, 3, stride=2, padding=1), ChannelNorm(b), ShiftedMLP(b, dropout=dropout), ChannelNorm(b))
+            nn.Sequential(nn.Conv2d(a, b, 3, stride=2, padding=1), ChannelNorm(b), ShiftedMLP(b, dropout=dropout, shift_size=shift_size, mlp_ratio=mlp_ratio), ChannelNorm(b))
             for a, b in zip(widths[2:4], widths[3:5])])
         self.decoder = nn.ModuleList([nn.Sequential(nn.Conv2d(a, b, 3, padding=1), nn.BatchNorm2d(b))
                                      for a, b in zip(reversed(widths[1:]), reversed(widths[:-1]))])
-        self.token_decoder = nn.ModuleList([nn.Sequential(ShiftedMLP(w, dropout=dropout), ChannelNorm(w)) for w in (widths[3], widths[2])])
+        self.token_decoder = nn.ModuleList([nn.Sequential(ShiftedMLP(w, dropout=dropout, shift_size=shift_size, mlp_ratio=mlp_ratio), ChannelNorm(w)) for w in (widths[3], widths[2])])
         self.final = nn.Conv2d(widths[0], widths[0], 3, padding=1)
         self.head = nn.Conv2d(widths[0], n_classes, 1)
         self.aux_heads = nn.ModuleList([nn.Conv2d(w, n_classes, 1) for w in (widths[3], widths[2])]) if deep_supervision else nn.ModuleList()

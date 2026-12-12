@@ -101,8 +101,10 @@ class ISNetDIS(nn.Module):
     by the authors' pretrained DIS weights. No weights are downloaded.
     '''
 
-    def __init__(self, in_channels=3, n_classes=1, deep_supervision=False, normalize_input=False):
+    def __init__(self, in_channels=3, n_classes=1, deep_supervision=False, normalize_input=False, base_channels=64):
         super().__init__()
+        from .options import normalize_model_options
+        normalize_model_options("isnet", dict(base_channels=base_channels))
         positive_int("in_channels", in_channels)
         positive_int("n_classes", n_classes)
         for name, value in (("deep_supervision", deep_supervision), ("normalize_input", normalize_input)):
@@ -112,25 +114,25 @@ class ISNetDIS(nn.Module):
         self.deep_supervision = deep_supervision
         self.normalize_input = normalize_input
 
-        self.conv_in = nn.Conv2d(in_channels, 64, 3, stride=2, padding=1)
-        self.stage1 = _RSU(7, 64, 32, 64)
+        self.conv_in = nn.Conv2d(in_channels, base_channels, 3, stride=2, padding=1)
+        self.stage1 = _RSU(7, base_channels, base_channels // 2, base_channels)
         self.pool12 = nn.MaxPool2d(2, stride=2, ceil_mode=True)
-        self.stage2 = _RSU(6, 64, 32, 128)
+        self.stage2 = _RSU(6, base_channels, base_channels // 2, 2 * base_channels)
         self.pool23 = nn.MaxPool2d(2, stride=2, ceil_mode=True)
-        self.stage3 = _RSU(5, 128, 64, 256)
+        self.stage3 = _RSU(5, 2 * base_channels, base_channels, 4 * base_channels)
         self.pool34 = nn.MaxPool2d(2, stride=2, ceil_mode=True)
-        self.stage4 = _RSU(4, 256, 128, 512)
+        self.stage4 = _RSU(4, 4 * base_channels, 2 * base_channels, 8 * base_channels)
         self.pool45 = nn.MaxPool2d(2, stride=2, ceil_mode=True)
-        self.stage5 = RSU4F(512, 256, 512)
+        self.stage5 = RSU4F(8 * base_channels, 4 * base_channels, 8 * base_channels)
         self.pool56 = nn.MaxPool2d(2, stride=2, ceil_mode=True)
-        self.stage6 = RSU4F(512, 256, 512)
+        self.stage6 = RSU4F(8 * base_channels, 4 * base_channels, 8 * base_channels)
 
-        self.stage5d = RSU4F(1024, 256, 512)
-        self.stage4d = _RSU(4, 1024, 128, 256)
-        self.stage3d = _RSU(5, 512, 64, 128)
-        self.stage2d = _RSU(6, 256, 32, 64)
-        self.stage1d = _RSU(7, 128, 16, 64)
-        for level, channels in enumerate((64, 64, 128, 256, 512, 512), start=1):
+        self.stage5d = RSU4F(16 * base_channels, 4 * base_channels, 8 * base_channels)
+        self.stage4d = _RSU(4, 16 * base_channels, 2 * base_channels, 4 * base_channels)
+        self.stage3d = _RSU(5, 8 * base_channels, base_channels, 2 * base_channels)
+        self.stage2d = _RSU(6, 4 * base_channels, base_channels // 2, base_channels)
+        self.stage1d = _RSU(7, 2 * base_channels, base_channels // 4, base_channels)
+        for level, channels in enumerate((base_channels, base_channels, 2 * base_channels, 4 * base_channels, 8 * base_channels, 8 * base_channels), start=1):
             setattr(self, f"side{level}", nn.Conv2d(channels, n_classes, 3, padding=1))
 
     def forward(self, x):

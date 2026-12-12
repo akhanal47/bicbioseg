@@ -42,8 +42,10 @@ class MedNeXt2D(nn.Module):
 
     def __init__(self, in_channels=3, n_classes=1, variant="small", base_channels=32,
                  kernel_size=3, block_counts=(2, 2, 2, 2, 2, 2, 2, 2, 2),
-                 deep_supervision=False):
+                 deep_supervision=False, expansion_ratios=None):
         super().__init__()
+        from .options import normalize_model_options
+        normalize_model_options("mednext_2d", dict(expansion_ratios=expansion_ratios))
         if variant not in ("small", "base"):
             raise ValueError("MedNeXt variant must be 'small' or 'base'.")
         for name, value in (("in_channels", in_channels), ("n_classes", n_classes),
@@ -61,6 +63,7 @@ class MedNeXt2D(nn.Module):
         self.in_channels = in_channels
         self.deep_supervision = deep_supervision
         expansion = (2,) * 9 if variant == "small" else (2, 3, 4, 4, 4, 4, 4, 3, 2)
+        expansion = tuple(expansion_ratios) if expansion_ratios is not None else expansion
         widths = [base_channels * 2 ** i for i in range(5)]
         self.stem = nn.Conv2d(in_channels, widths[0], 1)
 

@@ -45,11 +45,13 @@ class EfficientSelfAttention(nn.Module):
         *,
         dim,
         heads,
-        reduction_ratio
+        reduction_ratio, dropout=0.0, attention_dropout=0.0
     ):
         super().__init__()
         self.scale = (dim // heads) ** -0.5
         self.heads = heads
+        self.attention_dropout = nn.Dropout(attention_dropout)
+        self.output_dropout = nn.Dropout(dropout)
 
         self.to_q = nn.Conv2d(dim, dim, 1, bias = False)
         self.to_kv = nn.Conv2d(dim, dim * 2, reduction_ratio, stride = reduction_ratio, bias = False)
@@ -63,20 +65,21 @@ class EfficientSelfAttention(nn.Module):
         q, k, v = map(lambda t: rearrange(t, 'b (h c) x y -> (b h) (x y) c', h = heads), (q, k, v))
 
         sim = einsum('b i d, b j d -> b i j', q, k) * self.scale
-        attn = sim.softmax(dim = -1)
+        attn = self.attention_dropout(sim.softmax(dim = -1))
 
         out = einsum('b i j, b j d -> b i d', attn, v)
         out = rearrange(out, '(b h) (x y) c -> b (h c) x y', h = heads, x = h, y = w)
-        return self.to_out(out)
+        return self.output_dropout(self.to_out(out))
 
 class MixFeedForward(nn.Module):
     def __init__(
         self,
         *,
         dim,
-        expansion_factor
+        expansion_factor, dropout=0.0
     ):
         super().__init__()
+        self.dropout = nn.Dropout(dropout)
         hidden_dim = dim * expansion_factor
         self.net = nn.Sequential(
             nn.Conv2d(dim, hidden_dim, 1),
@@ -86,7 +89,7 @@ class MixFeedForward(nn.Module):
         )
 
     def forward(self, x):
-        return self.net(x)
+        return self.dropout(self.net(x))
 
 class MiT(nn.Module):
     def __init__(
@@ -97,7 +100,7 @@ class MiT(nn.Module):
         heads,
         ff_expansion,
         reduction_ratio,
-        num_layers
+        num_layers, dropout=0.0, attention_dropout=0.0
     ):
         super().__init__()
         stage_kernel_stride_pad = ((7, 4, 3), (3, 2, 1), (3, 2, 1), (3, 2, 1))
@@ -115,8 +118,8 @@ class MiT(nn.Module):
 
             for _ in range(num_layers):
                 layers.append(nn.ModuleList([
-                    PreNorm(dim_out, EfficientSelfAttention(dim = dim_out, heads = heads, reduction_ratio = reduction_ratio)),
-                    PreNorm(dim_out, MixFeedForward(dim = dim_out, expansion_factor = ff_expansion)),
+                    PreNorm(dim_out, EfficientSelfAttention(dim = dim_out, heads = heads, reduction_ratio = reduction_ratio, dropout=dropout, attention_dropout=attention_dropout)),
+                    PreNorm(dim_out, MixFeedForward(dim = dim_out, expansion_factor = ff_expansion, dropout=dropout)),
                 ]))
 
             self.stages.append(nn.ModuleList([
@@ -165,9 +168,13 @@ class Segformer(nn.Module):
         num_layers = 2,
         channels = 3,
         decoder_dim = 256,
-        num_classes = 4
+        num_classes = 4,
+        dropout=0.0, attention_dropout=0.0, decoder_dropout=0.0
     ):
         super().__init__()
+        from .options import normalize_model_options
+        normalize_model_options("segformer", dict(dropout=dropout, attention_dropout=attention_dropout, decoder_dropout=decoder_dropout))
+        self.decoder_dropout = nn.Dropout2d(decoder_dropout)
         dims, heads, ff_expansion, reduction_ratio, num_layers = map(partial(cast_tuple, depth = 4), (dims, heads, ff_expansion, reduction_ratio, num_layers))
         assert all([*map(lambda t: len(t) == 4, (dims, heads, ff_expansion, reduction_ratio, num_layers))]), 'only four stages are allowed, all keyword arguments must be either a single value or a tuple of 4 values'
 
@@ -177,7 +184,7 @@ class Segformer(nn.Module):
             heads = heads,
             ff_expansion = ff_expansion,
             reduction_ratio = reduction_ratio,
-            num_layers = num_layers
+            num_layers = num_layers, dropout=dropout, attention_dropout=attention_dropout
         )
 
         self.to_fused = nn.ModuleList([nn.Sequential(
@@ -196,4 +203,4 @@ class Segformer(nn.Module):
         fused = [F.interpolate(to_fused[0](output), size=layer_outputs[0].shape[-2:], mode="bilinear", align_corners=False)
                  for output, to_fused in zip(layer_outputs, self.to_fused)]
         fused = torch.cat(fused, dim = 1)
-        return self.to_segmentation(fused)
+        return self.to_segmentation[1](self.decoder_dropout(self.to_segmentation[0](fused)))

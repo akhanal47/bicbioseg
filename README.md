@@ -1,6 +1,6 @@
 # bicbioseg
 
-Prepare biomedical image datasets, train segmentation models, and predict masks with a Python API.
+Prepare image datasets, run segmentation experiments, and predict masks with a Python API for machine-learning and biomedical researchers.
 Use one workflow to inspect data, compare models, and save results.
 
 This library is in early development. APIs can change between releases.
@@ -183,3 +183,31 @@ The project uses the [MIT license](LICENSE).
 ## Planned Upgrades
 - SAM Inference (in 0.4.0)
 - SAM Finetuning (no ETA)
+
+## Research model controls
+
+Pass architecture options directly as keyword arguments:
+
+```python
+from bicbioseg import Segmenter
+
+model = Segmenter(
+    "segformer",
+    num_classes=3,
+    dims=(32, 64, 160, 256),
+    num_layers=(2, 2, 4, 2),
+    decoder_dim=128,
+    dropout=0.1,
+    attention_dropout=0.1,
+    decoder_dropout=0.2,
+)
+print(Segmenter.model_options("segformer"))
+```
+
+`SegmentationExperiment` accepts the same direct model keywords. Options are validated
+before construction and saved with checkpoints and experiment configurations.
+See the [model reference](docs/models/README.md) for per-model controls.
+Existing `model_kwargs` calls remain supported; supplying the same option in both forms
+raises an error. Configuration dataclasses and JSON retain `model_kwargs` as the
+serialized field. Shared arguments such as `normalization` belong to `Segmenter`;
+use `model_kwargs` for an architecture option with the same name.

@@ -41,6 +41,7 @@ MODEL_OPTIONS = {
     "unet": CNN,
     "unetplusplus": dict(**BLOCK, widths=SEQ((16, 32, 64, 128, 256), None, "Encoder widths; 2 to 6 stages.")),
     "isnet": dict(
+        base_channels=POS(64, "Stem width; scales all internal widths (multiple of 4)."),
         deep_supervision=BOOL(False, "Use five auxiliary side predictions during training; no ground-truth feature supervision."),
         normalize_input=BOOL(False, "Subtract 0.5 from [0, 1] inputs; enable for upstream pretrained DIS weights."),
     ),
@@ -56,8 +57,12 @@ MODEL_OPTIONS = {
         reduction_ratio=SEQ((8, 4, 2, 1), 4, "Attention spatial reduction."),
         num_layers=SEQ(2, 4, "Layers per stage."),
         decoder_dim=POS(256, "Decoder projection width."),
+        dropout={**DROP, "default": 0.0, "description": "Feed-forward and attention output dropout."},
+        attention_dropout={**DROP, "default": 0.0, "description": "Attention probability dropout."},
+        decoder_dropout={**DROP, "default": 0.0, "description": "Dropout before the classifier."},
     ),
     "deit": dict(
+        drop_path_rate={**DROP, "default": 0.0, "description": "Encoder stochastic depth rate."},
         **PRETRAINED,
         variant=CHOICE("tiny", ("tiny", "small", "base"), "DeiT encoder size."),
         distilled=BOOL(False, "Use distilled encoder tokens."),
@@ -78,6 +83,7 @@ MODEL_OPTIONS = {
         deep_supervision=DEEP,
     ),
     "pvtformer_full": dict(
+        drop_path_rate={**DROP, "default": 0.0, "description": "Encoder stochastic depth rate."},
         **PRETRAINED,
         variant={**PVT, "default": "b3"},
         decoder_channels=POS(64, "Residual decoder width."),
@@ -90,18 +96,23 @@ MODEL_OPTIONS = {
         deep_supervision=DEEP,
     ),
     "unext_full": dict(
+        shift_size=POS(5, "Positive odd spatial shift size; 1 disables shifting."),
+        mlp_ratio=POS(1, "Hidden channel expansion in shifted MLPs."),
         variant=CHOICE("base", ("base", "small"), "Stage width preset."),
         widths={**SEQ(None, 5, "Override all five stage widths."), "nullable": True},
         dropout={**DROP, "default": 0.0},
         deep_supervision=DEEP,
     ),
     "dinov3_seg": dict(
+        feature_indices={**SEQ((2, 5, 8, 11), None, "Increasing encoder block indices, from 0 to 11."), "minimum": 0, "maximum": 11},
+        drop_path_rate={**DROP, "default": 0.0, "description": "Encoder stochastic depth rate."},
         **{**PRETRAINED, "pretrained": BOOL(False, "Initialize encoder with DINOv3 LVD-1689M weights under the DINOv3 license.")},
         variant=CHOICE("small", ("small", "base"), "DINOv3 ViT size."),
         decoder_channels=SEQ((128, 64, 32, 16), 4, "Convolutional upsampling widths, coarse to fine."),
         dropout=DROP,
     ),
     "mednext_2d": dict(
+        expansion_ratios={**SEQ(None, 9, "Per-stage expansion; None uses variant preset."), "nullable": True},
         variant=CHOICE("small", ("small", "base"), "MedNeXt expansion-ratio preset."),
         base_channels=POS(32, "First stage width; subsequent encoder stages double it."),
         kernel_size=POS(3, "Positive odd depthwise kernel size."),
@@ -109,6 +120,7 @@ MODEL_OPTIONS = {
         deep_supervision=BOOL(False, "Use four auxiliary prediction heads during training."),
     ),
     "efficientvit_seg": dict(
+        head_expansion=POS(4, "MBConv hidden-channel expansion in the segmentation head."),
         **PRETRAINED,
         variant=CHOICE("b0", ("b0", "b1", "b2", "b3"), "MIT EfficientViT encoder size."),
         decoder_channels={**POS(None, "Segmentation head width; None uses the variant preset."), "nullable": True},
@@ -204,7 +216,11 @@ def normalize_model_options(
             valid = (
                 valid
                 and (rule["length"] is None or len(value) == rule["length"])
-                and all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in value)
+                and all(
+                    isinstance(x, int) and not isinstance(x, bool)
+                    and rule.get("minimum", 1) <= x <= rule.get("maximum", float("inf"))
+                    for x in value
+                )
             )
             if valid:
                 result[key] = tuple(value)
@@ -232,11 +248,17 @@ def normalize_model_options(
             raise ModelError("UNet++ widths must contain 2 to 6 stages.")
         if min(size) < 2 ** (len(effective["widths"]) - 1):
             raise ModelError("image_size is too small for UNet++ widths.")
+    if name == "isnet" and effective["base_channels"] % 4:
+        raise ModelError("ISNet base_channels must be a multiple of 4.")
+    if name == "unext_full" and effective["shift_size"] % 2 == 0:
+        raise ModelError("UNeXt shift_size must be odd.")
+    if name == "dinov3_seg" and list(effective["feature_indices"]) != sorted(set(effective["feature_indices"])):
+        raise ModelError("DINOv3 feature_indices must be strictly increasing.")
     if name == "mednext_2d" and effective["kernel_size"] % 2 == 0:
         raise ModelError("MedNeXt kernel_size must be odd.")
     if name == "segformer":
         stage = {
-            k: ((v,) * 4 if isinstance(v, int) else v) for k, v in effective.items() if k != "decoder_dim"
+            k: ((v,) * 4 if isinstance(v, int) else v) for k, v in effective.items() if k in ("dims", "heads", "ff_expansion", "reduction_ratio", "num_layers")
         }
         if any(d % h for d, h in zip(stage["dims"], stage["heads"])):
             raise ModelError("Each SegFormer dims value must be divisible by heads.")
@@ -264,4 +286,14 @@ def normalize_model_options(
             3,
         ):
             raise ModelError("Normalized TransUNet and ResNet-50 accept 1 or 3 channels.")
+    return result
+
+
+def merge_model_options(model_kwargs, kwargs):
+    """Combine legacy mapping and direct keywords without silent overrides."""
+    result = deepcopy(dict(model_kwargs or {}))
+    duplicates = result.keys() & kwargs.keys()
+    if duplicates:
+        raise ModelError(f"Model options supplied twice: {sorted(duplicates)}. Use direct keywords or model_kwargs for each option.")
+    result.update(kwargs)
     return result

@@ -9,7 +9,7 @@ import torch
 from .config import SegmenterConfig, TrainingConfig, ExperimentRunConfig
 from .exceptions import ModelError
 from .models.registry import MODEL_ALIASES, build_model, model_metadata
-from .models.options import model_options, normalize_model_options
+from .models.options import merge_model_options, model_options, normalize_model_options
 from .utils.preprocessing import validate_normalization
 from .utils.training import autocast_context, validate_training_options
 from .utils import losses as loss_module
@@ -27,6 +27,13 @@ from ._segmenter import (
 
 
 class Segmenter:
+    """Segmentation training and inference with validated architecture keywords.
+
+    Extra keyword arguments configure the selected model, for example
+    ``Segmenter("segformer", decoder_dim=128, attention_dropout=0.1)``.
+    ``model_kwargs`` remains supported for saved configurations and model options
+    sharing a name with a shared constructor argument. Duplicate options raise.
+    """
     MODEL_ALIASES = MODEL_ALIASES
 
     LOSS_ALIASES = {
@@ -62,7 +69,9 @@ class Segmenter:
         metric_aggregation: str = "per_image",
         empty_policy: str = "exclude",
         class_map: Optional[dict] = None,
+        **kwargs,
     ):
+        model_kwargs = merge_model_options(model_kwargs, kwargs)
         self.architecture = self.MODEL_ALIASES.get(architecture.lower(), architecture.lower())
         self.loss_name = loss.lower() if isinstance(loss, str) else loss.__class__.__name__
         self.image_size = (image_size, image_size) if isinstance(image_size, int) else tuple(image_size)

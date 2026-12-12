@@ -14,7 +14,7 @@ Each dataclass page lists every field and its default.
 | [ExperimentRunConfig](runs.md) | Compare named runs | `Segmenter.run_experiment` |
 | [Normalization](normalization.md) | Scale uint8, uint16, and floating-point images | Model and experiment configuration |
 | [Losses and metrics](losses.md) | Choose a training objective and scores | `loss`, `loss_kwargs`, `metrics` |
-| [Model options](../models/README.md) | Select architecture variants and decoder settings | `model_kwargs` |
+| [Model options](../models/README.md) | Select architecture variants and decoder settings | Direct model keywords; `model_kwargs` in saved configurations |
 
 ## Save and restore settings
 
