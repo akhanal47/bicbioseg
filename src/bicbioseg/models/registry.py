@@ -57,7 +57,7 @@ def model_metadata(name):
         "resunetplusplus_full": "SE residual U-Net with decoder attention and bridge/output ASPP.",
         "unext_full": "Convolutional U-Net with shifted token MLP encoder and decoder stages.",
         "swin_unet_full": "Swin encoder and Swin decoder with patch expansion and skip fusion.",
-        "dinov3_seg": "DINOv3 encoder with four-depth feature fusion and a trainable convolutional decoder.",
+        "dinov3_seg": "DINOv3 encoder with configurable intermediate feature fusion and a trainable convolutional decoder.",
         "mednext_2d": "2D MedNeXt with depthwise residual blocks, learned resampling, and additive skips.",
         "efficientvit_seg": "MIT EfficientViT encoder with additive multiscale fusion and a lightweight MBConv segmentation head.",
     }

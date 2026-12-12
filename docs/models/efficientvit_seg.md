@@ -29,16 +29,18 @@ model = Segmenter(
     image_size=(224, 320),
     in_channels=3,
     num_classes=1,
-    model_kwargs={"variant": "b0", "pretrained": False},
+    variant='b0',
+    pretrained=False,
 )
 ```
 
 ## Configure the model
 
-Pass these options through `model_kwargs`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
+Pass these options as keyword arguments to `Segmenter`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
 
 | Option | Default | Purpose and accepted values |
 | --- | --- | --- |
+| `head_expansion` | `4` | Positive integer expansion ratio for segmentation-head MBConv blocks. |
 | `variant` | `'b0'` | Choose `b0`, `b1`, `b2`, or `b3`. |
 | `pretrained` | `False` | Set `True` to request ImageNet encoder weights. The segmentation head starts from random weights. |
 | `decoder_channels` | `None` | Positive head width. `None` selects the variant preset below. |

@@ -15,7 +15,7 @@ flowchart LR
     s4 --> s5["Class scores"]
 ```
 
-The decoder combines features from four encoder depths on the same patch grid.
+The decoder combines features from selected encoder depths (four by default) on the same patch grid.
 It learns how to convert these features into masks for your dataset.
 
 ## Create the model
@@ -28,16 +28,19 @@ model = Segmenter(
     image_size=(224, 320),
     in_channels=3,
     num_classes=1,
-    model_kwargs={"variant": "small", "pretrained": False},
+    variant='small',
+    pretrained=False,
 )
 ```
 
 ## Configure the model
 
-Pass these options through `model_kwargs`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
+Pass these options as keyword arguments to `Segmenter`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
 
 | Option | Default | Purpose and accepted values |
 | --- | --- | --- |
+| `feature_indices` | `(2, 5, 8, 11)` | Nonempty, strictly increasing block indices from 0 to 11. Changes the feature fusion input; both variants have 12 blocks. |
+| `drop_path_rate` | `0.0` | Encoder stochastic depth, in [0, 1). |
 | `variant` | `'small'` | Choose `small` or `base`. Both use 16-pixel patches. |
 | `pretrained` | `False` | Set `True` to request DINOv3 LVD-1689M encoder weights. The decoder starts from random weights. |
 | `decoder_channels` | `(128, 64, 32, 16)` | Four positive upsampling widths, from coarse to fine. The first width also controls feature fusion. |
@@ -59,7 +62,7 @@ With `pretrained=False`, both encoder and decoder start from random weights;
 freezing that encoder does not provide pretrained features.
 
 The encoder weight identifiers are `vit_small_patch16_dinov3.lvd1689m` and
-`vit_base_patch16_dinov3.lvd1689m`. Feature maps come from blocks 3, 6, 9, and 12;
+`vit_base_patch16_dinov3.lvd1689m`. By default, feature maps come from blocks 3, 6, 9, and 12;
 they all have stride 16. Learned projections and convolutional fusion combine them
 before four 2x upsampling stages. This is a bicbioseg decoder, not Meta's pretrained
 segmentation head. Deep supervision is not exposed for this model.

@@ -24,23 +24,24 @@ model = Segmenter(
     in_channels=1,
     num_classes=1,
     loss="bce",
-    model_kwargs={"deep_supervision": True},
+    deep_supervision=True,
 )
 ```
 
 ## Configure the model
 
-Pass these options through `model_kwargs`.
+Pass these options as keyword arguments to `Segmenter`.
 Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
 
 | Option | Default | Purpose |
 | --- | --- | --- |
+| `base_channels` | `64` | Stem width; a positive multiple of 4 scales all internal widths. Upstream weights require the default width. |
 | `deep_supervision` | `False` | Apply losses to five auxiliary side predictions during training. |
 | `normalize_input` | `False` | Subtract 0.5 from inputs in `[0, 1]`. Enable this for upstream pretrained weights. |
 
-Encoder widths are `(64, 128, 256, 512, 512, 512)`.
+Default encoder widths are `(64, 128, 256, 512, 512, 512)`.
 The default RGB binary model has 44,046,790 parameters.
-Widths and block depths match the upstream model and are fixed.
+Default widths and block depths match the upstream model. `base_channels` scales widths; block depths remain fixed.
 No optional dependency is required.
 
 ## Inputs and outputs
@@ -92,7 +93,7 @@ model = Segmenter(
     image_size=(1024, 1024),
     in_channels=3,
     num_classes=1,
-    model_kwargs={"normalize_input": True},
+    normalize_input=True,
 )
 model.load_weights("isnet-general-use.pth")
 model.save("isnet_bicbioseg.pt")

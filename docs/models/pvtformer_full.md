@@ -28,16 +28,18 @@ model = Segmenter(
     image_size=(224, 320),
     in_channels=3,
     num_classes=1,
-    model_kwargs={"variant": "b3", "pretrained": False},
+    variant='b3',
+    pretrained=False,
 )
 ```
 
 ## Configure the model
 
-Pass these options through `model_kwargs`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
+Pass these options as keyword arguments to `Segmenter`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
 
 | Option | Default | Purpose and accepted values |
 | --- | --- | --- |
+| `drop_path_rate` | `0.0` | Encoder stochastic depth, in [0, 1). |
 | `variant` | `'b3'` | Encoder size. Supported values appear below. |
 | `pretrained` | `False` | Set `True` to request ImageNet encoder weights. The decoder starts from random weights. |
 | `decoder_channels` | `64` | Positive width for scale reductions, residual decoding, and feature fusion. |

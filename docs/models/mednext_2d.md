@@ -28,16 +28,18 @@ model = Segmenter(
     image_size=(224, 320),
     in_channels=1,
     num_classes=1,
-    model_kwargs={"variant": "small", "deep_supervision": True},
+    variant='small',
+    deep_supervision=True,
 )
 ```
 
 ## Configure the model
 
-Pass these options through `model_kwargs`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
+Pass these options as keyword arguments to `Segmenter`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
 
 | Option | Default | Purpose and accepted values |
 | --- | --- | --- |
+| `expansion_ratios` | `None` | Nine positive integers: four encoder stages, bottleneck, four decoder stages. Overrides the variant expansion preset, including resampling blocks. |
 | `variant` | `'small'` | Choose `small` or `base`. Controls channel expansion ratios inside blocks. |
 | `base_channels` | `32` | Positive first-stage width. Each subsequent encoder stage doubles the width. |
 | `kernel_size` | `3` | Positive odd depthwise kernel size, such as `3`, `5`, or `7`. |

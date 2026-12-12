@@ -25,8 +25,10 @@ class ResidualRefinement(nn.Module):
 class PVTFormerFull(_EncoderSegmentation):
     def __init__(self, in_channels=3, n_classes=1, variant="b3", pretrained=False,
                  decoder_channels=64, dropout=0.0, freeze_encoder=False,
-                 normalize_input=True, deep_supervision=False):
+                 normalize_input=True, deep_supervision=False, drop_path_rate=0.0):
         super().__init__()
+        from .options import normalize_model_options
+        normalize_model_options("pvtformer_full", dict(drop_path_rate=drop_path_rate))
         if variant not in ("b0", "b1", "b2", "b3", "b4", "b5"):
             raise ValueError("PVT variant must be one of b0, b1, b2, b3, b4, b5.")
         positive_int("decoder_channels", decoder_channels)
@@ -36,7 +38,7 @@ class PVTFormerFull(_EncoderSegmentation):
         self.deep_supervision = deep_supervision
         # The published decoder uses stages 1-3, not the fourth PVT stage.
         self.encoder = _timm().create_model(f"pvt_v2_{variant}.in1k", pretrained=pretrained,
-                                            features_only=True, out_indices=(0, 1, 2))
+                                            features_only=True, out_indices=(0, 1, 2), drop_path_rate=drop_path_rate)
         c = decoder_channels
         self.reductions = nn.ModuleList(nn.Sequential(nn.Conv2d(w, c, 1), nn.BatchNorm2d(c), nn.ReLU())
                                         for w in self.encoder.feature_info.channels())

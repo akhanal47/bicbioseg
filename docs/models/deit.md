@@ -28,16 +28,18 @@ model = Segmenter(
     image_size=(224, 320),
     in_channels=3,
     num_classes=1,
-    model_kwargs={"variant": "tiny", "pretrained": False},
+    variant='tiny',
+    pretrained=False,
 )
 ```
 
 ## Configure the model
 
-Pass these options through `model_kwargs`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
+Pass these options as keyword arguments to `Segmenter`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
 
 | Option | Default | Purpose and accepted values |
 | --- | --- | --- |
+| `drop_path_rate` | `0.0` | Encoder stochastic depth, in [0, 1). Decoder dropout is controlled separately. |
 | `variant` | `'tiny'` | Encoder size. Supported values appear below. |
 | `pretrained` | `False` | Set `True` to request ImageNet encoder weights. The decoder starts from random weights. |
 | `distilled` | `False` | Select the distilled DeiT encoder architecture. |

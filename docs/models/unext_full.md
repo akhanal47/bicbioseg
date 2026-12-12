@@ -28,16 +28,19 @@ model = Segmenter(
     image_size=(224, 320),
     in_channels=3,
     num_classes=1,
-    model_kwargs={"variant": "small", "deep_supervision": True},
+    variant='small',
+    deep_supervision=True,
 )
 ```
 
 ## Configure the model
 
-Pass these options through `model_kwargs`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
+Pass these options as keyword arguments to `Segmenter`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
 
 | Option | Default | Purpose and accepted values |
 | --- | --- | --- |
+| `shift_size` | `5` | Positive odd spatial shift size; 1 disables shifting. |
+| `mlp_ratio` | `1` | Positive integer hidden-channel expansion in shifted MLPs. |
 | `variant` | `'base'` | Choose `base` or `small`. |
 | `widths` | `None` | Optional five positive stage widths. These replace the variant widths. |
 | `dropout` | `0.0` | Dropout inside shifted MLP blocks. Use `0 <= dropout < 1`. |
@@ -46,7 +49,7 @@ Pass these options through `model_kwargs`. Set `in_channels`, `num_classes`, and
 
 ## Inputs and behavior
 
-Variant `base` uses widths `(16, 32, 128, 160, 256)`. Variant `small` uses `(8, 16, 32, 64, 128)`. Shift size is fixed at 5.
+Variant `base` uses widths `(16, 32, 128, 160, 256)`. Variant `small` uses `(8, 16, 32, 64, 128)`. Shift size defaults to 5 and can be changed with `shift_size`.
 
 Inputs are padded to multiples of 32. Outputs are cropped to the original size. For training, ensure `batch_size * ceil(height/32) * ceil(width/32) > 1` for BatchNorm.
 

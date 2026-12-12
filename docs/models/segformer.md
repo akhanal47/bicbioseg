@@ -28,16 +28,21 @@ model = Segmenter(
     image_size=(224, 320),
     in_channels=3,
     num_classes=1,
-    model_kwargs={"dims": (32, 64, 160, 256), "num_layers": 2, "decoder_dim": 128},
+    dims=(32, 64, 160, 256),
+    num_layers=2,
+    decoder_dim=128,
 )
 ```
 
 ## Configure the model
 
-Pass these options through `model_kwargs`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
+Pass these options as keyword arguments to `Segmenter`. Set `in_channels`, `num_classes`, and `image_size` on `Segmenter`.
 
 | Option | Default | Purpose and accepted values |
 | --- | --- | --- |
+| `dropout` | `0.0` | Feed-forward and attention output dropout. |
+| `attention_dropout` | `0.0` | Attention probability dropout. |
+| `decoder_dropout` | `0.0` | Dropout before the classifier. |
 | `dims` | `(32, 64, 160, 256)` | Feature widths for the four encoder stages. |
 | `heads` | `(1, 2, 5, 8)` | Attention heads per stage. Each width must be divisible by its head count. |
 | `ff_expansion` | `(8, 8, 4, 4)` | Feed-forward expansion factors per stage. |

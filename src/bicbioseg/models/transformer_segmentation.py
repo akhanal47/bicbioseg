@@ -48,7 +48,7 @@ class DeiTSegmenter(_EncoderSegmentation):
 
     def __init__(self, in_channels=3, n_classes=1, variant="tiny", pretrained=False,
                  distilled=False, decoder_channels=(128, 64, 32, 16), dropout=0.1,
-                 freeze_encoder=False, normalize_input=True):
+                 freeze_encoder=False, normalize_input=True, drop_path_rate=0.0):
         super().__init__()
         self._configure(in_channels, n_classes, pretrained, freeze_encoder, normalize_input, dropout)
         if variant not in ("tiny", "small", "base"):
@@ -60,9 +60,11 @@ class DeiTSegmenter(_EncoderSegmentation):
             raise ValueError("decoder_channels must have four positive widths.")
         for width in decoder_channels:
             positive_int("decoder channel", width)
+        from .options import normalize_model_options
+        normalize_model_options("deit", dict(drop_path_rate=drop_path_rate))
         name = f"deit_{variant}{'_distilled' if distilled else ''}_patch16_224.fb_in1k"
         self.encoder = _timm().create_model(name, pretrained=pretrained, num_classes=0,
-                                          dynamic_img_size=True)
+                                          dynamic_img_size=True, drop_path_rate=drop_path_rate)
         widths = (self.encoder.num_features, *decoder_channels)
         self.decoder = nn.ModuleList(conv_block(a, b) for a, b in zip(widths, widths[1:]))
         self.head = nn.Sequential(nn.Dropout2d(dropout), nn.Conv2d(widths[-1], n_classes, 1))

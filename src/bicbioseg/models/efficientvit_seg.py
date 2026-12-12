@@ -19,13 +19,13 @@ def _projection(in_channels, out_channels, activation=False):
 
 
 class _EfficientViTHead(nn.Module):
-    def __init__(self, feature_channels, width, depth, n_classes, dropout):
+    def __init__(self, feature_channels, width, depth, n_classes, dropout, head_expansion=4):
         super().__init__()
         from timm.models.efficientvit_mit import MBConv
 
         self.projections = nn.ModuleList(_projection(c, width) for c in feature_channels)
         self.blocks = nn.ModuleList(
-            MBConv(width, width, expand_ratio=4, act_layer=(nn.Hardswish, nn.Hardswish, None))
+            MBConv(width, width, expand_ratio=head_expansion, act_layer=(nn.Hardswish, nn.Hardswish, None))
             for _ in range(depth)
         )
         self.head = nn.Sequential(
@@ -50,8 +50,10 @@ class EfficientViTSegmenter(_EncoderSegmentation):
 
     def __init__(self, in_channels=3, n_classes=1, variant="b0", pretrained=False,
                  decoder_channels=None, decoder_depth=None, dropout=0.0,
-                 freeze_encoder=False, normalize_input=True):
+                 freeze_encoder=False, normalize_input=True, head_expansion=4):
         super().__init__()
+        from .options import normalize_model_options
+        normalize_model_options("efficientvit_seg", dict(head_expansion=head_expansion))
         self._configure(in_channels, n_classes, pretrained, freeze_encoder, normalize_input, dropout)
         presets = {"b0": (32, 1), "b1": (64, 3), "b2": (96, 3), "b3": (128, 3)}
         if variant not in presets:
@@ -63,7 +65,7 @@ class EfficientViTSegmenter(_EncoderSegmentation):
             f"efficientvit_{variant}.r224_in1k", pretrained=pretrained,
             features_only=True, out_indices=(1, 2, 3),
         )
-        self.decoder = _EfficientViTHead(self.encoder.feature_info.channels(), width, depth, n_classes, dropout)
+        self.decoder = _EfficientViTHead(self.encoder.feature_info.channels(), width, depth, n_classes, dropout, head_expansion)
         self._freeze()
 
     def forward(self, x):
