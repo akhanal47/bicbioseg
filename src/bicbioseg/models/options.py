@@ -37,6 +37,10 @@ PRETRAINED = dict(
 SWIN = CHOICE("tiny", ("tiny", "small", "base"), "Swin encoder size.")
 PVT = CHOICE("b0", tuple(f"b{i}" for i in range(6)), "PVTv2 encoder size.")
 DEEP = BOOL(False, "Use two auxiliary prediction heads during training.")
+
+# first stage width, state size, maximum stochastic depth.
+MAMBA_PRESETS = {"lite": (32, 8, 0.0), "small": (64, 16, 0.2), "original": (96, 16, 0.2)}
+
 MODEL_OPTIONS = {
     "unet": CNN,
     "unetplusplus": dict(**BLOCK, widths=SEQ((16, 32, 64, 128, 256), None, "Encoder widths; 2 to 6 stages.")),
@@ -80,6 +84,17 @@ MODEL_OPTIONS = {
         variant=SWIN,
         decoder_depths=SEQ((2, 2, 2), 3, "Swin decoder depths, coarse to fine."),
         dropout=DROP,
+        deep_supervision=DEEP,
+    ),
+    "mamba_unet": dict(
+        variant=CHOICE("lite", MAMBA_PRESETS, "Model size and architecture preset."),
+        base_channels=option(None, "integer", "Override the first stage width.", minimum=2, nullable=True),
+        depths=SEQ((2, 2, 2, 2), 4, "Block counts at three encoder stages and the bottleneck. Decoder depths mirror the encoder."),
+        d_state={**POS(None, "Override the state size per channel in each scan."), "nullable": True},
+        expand=POS(2, "Channel expansion factor within each visual state-space block."),
+        drop_path_rate=option(None, "number", "Override the maximum stochastic depth probability.",
+                              minimum=0, exclusive_maximum=1, nullable=True),
+        scan_backend=CHOICE("torch", ("torch", "mamba_ssm"), "Portable PyTorch or the optional CUDA kernel."),
         deep_supervision=DEEP,
     ),
     "pvtformer_full": dict(

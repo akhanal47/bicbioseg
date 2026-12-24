@@ -78,6 +78,8 @@ SMALL = {
     "swin_unet": {"decoder_channels": 8},
     "pvt_unet": {"decoder_channels": 8},
     "swin_unet_full": {"decoder_depths": [1, 1, 1]},
+    "mamba_unet": {"variant": "small", "base_channels": 4, "depths": [1] * 4,
+                   "d_state": 3, "expand": 1, "drop_path_rate": 0.1, "scan_backend": "torch"},
     "pvtformer_full": {"variant": "b0", "decoder_channels": 8},
     "resunetplusplus_full": {"base_channels": 2, "aspp_rates": [1, 2]},
     "unext_full": {"widths": [4, 8, 8, 16, 16]},

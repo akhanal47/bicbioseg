@@ -102,7 +102,7 @@ See the [component diagram and user guide](docs/README.md).
 
 ## Choose a model
 
-The library provides 17 architectures. Each link lists its variants, defaults, input requirements, and configuration example.
+The library provides 18 architectures. Each link lists its variants, defaults, input requirements, and configuration example.
 
 | Model | Main choices |
 | --- | --- |
@@ -117,6 +117,7 @@ The library provides 17 architectures. Each link lists its variants, defaults, i
 | [Swin with convolutional decoder](docs/models/swin_unet.md) | tiny, small, or base |
 | [PVTv2 with convolutional decoder](docs/models/pvt_unet.md) | b0 through b5 |
 | [Full Swin-Unet](docs/models/swin_unet_full.md) | tiny, small, or base, with configurable Swin decoder depth |
+| [Mamba U-Net](docs/models/mamba_unet.md) | lite, small, or original, with optional VMamba-Tiny weights for original and an optional CUDA scan |
 | [PVTFormer](docs/models/pvtformer_full.md) | b0 through b5, with residual decoding and multiscale fusion |
 | [ResUNet++](docs/models/resunetplusplus_full.md) | Residual blocks, attention, and configurable ASPP |
 | [UNeXt](docs/models/unext_full.md) | base, small, or custom stage widths |

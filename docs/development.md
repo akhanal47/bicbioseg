@@ -49,6 +49,26 @@ It also runs for merge queues and pushes to `develop`.
 These checks do not require a version change.
 The Python 3.11 job also checks the package files.
 
+## Compare Mamba U-Net with the authors' implementation
+
+The standard tests check the PyTorch recurrence and the grouped scan layout offline.
+The CUDA comparison runs when CUDA and `mamba-ssm` are available.
+
+For an optional CPU comparison, use a trusted local checkout of [Mamba-UNet](https://github.com/ziyangwang007/Mamba-UNet).
+Install `fvcore` for the upstream module in the test environment.
+Set `MAMBA_UNET_REFERENCE` to the checkout root that contains `code/networks/mamba_sys.py`.
+Set `VMAMBA_TINY_CHECKPOINT` only if you also want to check [VMamba-Tiny weight conversion](models/mamba_unet.md#load-upstream-weights).
+
+```bash
+export MAMBA_UNET_REFERENCE=/path/to/Mamba-UNet
+export VMAMBA_TINY_CHECKPOINT=/path/to/vssmtiny_dp01_ckpt_epoch_292.pth
+python -m pytest -q -rs tests/test_mamba_reference.py
+```
+
+The test loads the same weights into both models and compares their logits.
+It substitutes a sequential PyTorch recurrence for the upstream CUDA scan.
+The separate CUDA test compares outputs and gradients against the portable backend.
+
 ## Require tests before merge
 
 The workflow runs the tests. A GitHub ruleset controls whether a merge is permitted.

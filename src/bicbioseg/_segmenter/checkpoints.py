@@ -86,7 +86,10 @@ def save(self, path: Union[str, os.PathLike], optimizer=None) -> str:
 def load_weights(self, path: Union[str, os.PathLike]):
     checkpoint = read_checkpoint(path, map_location="cpu")
     state_dict = checkpoint.get("model_state_dict", checkpoint)
-    self.model.load_state_dict(state_dict)
+    if self.architecture == "mamba_unet" and "embed.weight" not in state_dict:
+        self.model.load_upstream_weights(checkpoint)
+    else:
+        self.model.load_state_dict(state_dict)
     self.history = checkpoint.get("history", self.history)
     return self
 
