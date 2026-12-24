@@ -9,6 +9,9 @@ The project acknowledges these model and implementation references:
 - [facebookresearch/deit](https://github.com/facebookresearch/deit): DeiT and distilled DeiT encoders.
 - [microsoft/Swin-Transformer](https://github.com/microsoft/Swin-Transformer): hierarchical shifted-window encoders.
 - [HuCaoFighting/Swin-Unet](https://github.com/HuCaoFighting/Swin-Unet): U-shaped transformer segmentation.
+- [Mamba-UNet](https://github.com/ziyangwang007/Mamba-UNet) by Wang et al. describes the [original architecture](https://arxiv.org/abs/2402.05079).
+  The original preset supports [VMamba-Tiny](https://github.com/MzeroMiko/VMamba) checkpoints.
+  The optional CUDA backend uses the [Mamba selective scan](https://github.com/state-spaces/mamba).
 - [whai362/PVT](https://github.com/whai362/PVT): pyramid vision transformers.
 - [facebookresearch/dinov3](https://github.com/facebookresearch/dinov3): DINOv3 encoder features, paired here with a trainable bicbioseg decoder.
 - [MIC-DKFZ/MedNeXt](https://github.com/MIC-DKFZ/MedNeXt): MedNeXt v1 blocks and encoder-decoder, adapted for 2D segmentation.

@@ -53,6 +53,24 @@ def conv_block(in_channels, out_channels):
     )
 
 
+class PatchExpand(nn.Module):
+    # Project each NHWC token into a scale-by-scale grid of output tokens.
+
+    def __init__(self, in_channels, out_channels, scale=2):
+        super().__init__()
+        self.scale = scale
+        self.out_channels = out_channels
+        self.projection = nn.Linear(in_channels, scale * scale * out_channels, bias=False)
+        self.norm = nn.LayerNorm(out_channels)
+
+    def forward(self, x):
+        batch, height, width, _ = x.shape
+        s, c = self.scale, self.out_channels
+        x = self.projection(x).reshape(batch, height, width, s, s, c)
+        x = x.permute(0, 1, 3, 2, 4, 5).reshape(batch, height * s, width * s, c)
+        return self.norm(x)
+
+
 class PyramidDecoder(nn.Module):
     # fuse coarse-to-fine encoder maps with learned lateral projections.
 

@@ -2,7 +2,7 @@
 
 [Main guide](../../README.md) · [Documentation](../README.md)
 
-All 17 architectures use the same training, evaluation, and prediction API.
+All 18 architectures use the same training, evaluation, and prediction API.
 An encoder extracts image features. A decoder converts those features into a mask.
 A skip connection passes spatial detail from the encoder to the decoder.
 
@@ -22,6 +22,7 @@ Put architecture-specific options in `model_kwargs`.
 | [`swin_unet`](swin_unet.md) | tiny, small, base | Convolutional pyramid | `transformers` |
 | [`pvt_unet`](pvt_unet.md) | b0, b1, b2, b3, b4, b5 | Convolutional pyramid | `transformers` |
 | [`swin_unet_full`](swin_unet_full.md) | tiny, small, base | Swin blocks and patch expansion | `transformers` |
+| [`mamba_unet`](mamba_unet.md) | lite, small, original | Visual state-space blocks and patch expansion | `mamba-ssm` for the optional CUDA scan |
 | [`pvtformer_full`](pvtformer_full.md) | b0, b1, b2, b3, b4, b5 | Three-scale residual decoder and fusion | `transformers` |
 | [`resunetplusplus_full`](resunetplusplus_full.md) | SE residual CNN | Attention and ASPP | None |
 | [`unext_full`](unext_full.md) | base, small, or custom widths | Convolutions and shifted MLPs | None |
@@ -77,9 +78,10 @@ All models expose logits to `Segmenter`. The loss and prediction methods apply t
 Automatic pretrained options initialize encoders only.
 IS-Net also accepts manually downloaded upstream segmentation weights through `load_weights`.
 See [IS-Net weight loading](isnet.md#load-upstream-weights) for the required settings.
+The [original Mamba U-Net](mamba_unet.md#load-upstream-weights) accepts VMamba-Tiny or full Mamba-UNet checkpoints.
 Requested pretrained weights can require network access.
 
-Full Swin-Unet, PVTFormer, ResUNet++, and UNeXt support `deep_supervision=True`.
+Full Swin-Unet, Mamba U-Net, PVTFormer, ResUNet++, and UNeXt support `deep_supervision=True`.
 These models add two auxiliary heads during training. Inference uses only the main prediction.
 MedNeXt in 2D also supports deep supervision, with four auxiliary heads during training.
 IS-Net supports five auxiliary heads. Its separate ground-truth feature supervision is not included.

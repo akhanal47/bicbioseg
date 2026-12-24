@@ -6,7 +6,9 @@ from bicbioseg import Segmenter
 
 
 CASES = [("swin_unet_full", {}), ("pvtformer_full", {"variant":"b0", "decoder_channels":8}),
-         ("resunetplusplus_full", {"base_channels":4}), ("unext_full", {"variant":"small"})]
+         ("resunetplusplus_full", {"base_channels":4}), ("unext_full", {"variant":"small"}),
+         ("mamba_unet", {"variant": "original", "base_channels": 4, "depths": (1,) * 4,
+                         "d_state": 3, "expand": 1, "drop_path_rate": 0})]
 
 
 @pytest.fixture(autouse=True)

@@ -7,26 +7,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from ._common import positive_int
+from ._common import PatchExpand, positive_int
 from .transformer_segmentation import _EncoderSegmentation, _timm
-
-
-class PatchExpand(nn.Module):
-    # project each NHWC token into a scale-by-scale grid of output tokens.
-
-    def __init__(self, in_channels, out_channels, scale=2):
-        super().__init__()
-        self.scale = scale
-        self.out_channels = out_channels
-        self.projection = nn.Linear(in_channels, scale * scale * out_channels, bias=False)
-        self.norm = nn.LayerNorm(out_channels)
-
-    def forward(self, x):
-        batch, height, width, _ = x.shape
-        s, c = self.scale, self.out_channels
-        x = self.projection(x).reshape(batch, height, width, s, s, c)
-        x = x.permute(0, 1, 3, 2, 4, 5).reshape(batch, height * s, width * s, c)
-        return self.norm(x)
 
 
 class SwinUNetFull(_EncoderSegmentation):
